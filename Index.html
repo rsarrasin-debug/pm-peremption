@@ -1,0 +1,183 @@
+index.html
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <title>Pitou Minou – Suivi dates de péremption</title>
+
+  <!-- PWA -->
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#ffffff" />
+  <link rel="manifest" href="manifest.json">
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f6f8;
+      margin: 0;
+      padding: 12px;
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 6px;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 6px rgba(0,0,0,.1);
+    }
+
+    label {
+      font-weight: bold;
+      display: block;
+      margin-top: 6px;
+    }
+
+    input, button {
+      width: 100%;
+      padding: 8px;
+      margin-top: 4px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      font-size: 16px;
+    }
+
+    button {
+      background: #2e8b57;
+      color: white;
+      border: none;
+      margin-top: 10px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+    }
+
+    th, td {
+      border-bottom: 1px solid #ddd;
+      padding: 6px;
+      font-size: 14px;
+      text-align: left;
+    }
+
+    .expired { background: #ffd6d6; }
+    .soon { background: #fff2cc; }
+
+    .footer {
+      text-align: center;
+      font-size: 12px;
+      color: #666;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+
+<body>
+
+<h1>Suivi des dates de péremption</h1>
+
+<div class="card">
+  <label>SKU (14 chiffres)</label>
+  <input id="sku" placeholder="Scanner ou saisir">
+
+  <label>Produit</label>
+  <input id="produit">
+
+  <label>Marque</label>
+  <input id="marque">
+
+  <label>Date de péremption</label>
+  <input id="date" type="date">
+
+  <label>Quantité</label>
+  <input id="quantite" type="number" value="1">
+
+  <button onclick="ajouter()">Ajouter</button>
+</div>
+
+<div class="card">
+  <table>
+    <thead>
+      <tr>
+        <th>SKU</th>
+        <th>Produit</th>
+        <th>Marque</th>
+        <th>Date</th>
+        <th>Qté</th>
+      </tr>
+    </thead>
+    <tbody id="liste"></tbody>
+  </table>
+</div>
+
+<div class="footer">
+  Pitou Minou & Compagnons – Version simple PWA
+</div>
+
+<script>
+  const KEY = "PM_PEREMPTION";
+
+  function charger() {
+    const data = JSON.parse(localStorage.getItem(KEY) || "[]");
+    const tbody = document.getElementById("liste");
+    tbody.innerHTML = "";
+
+    const today = new Date();
+
+    data.forEach(p => {
+      const tr = document.createElement("tr");
+      const d = new Date(p.date);
+      const diff = (d - today) / (1000*60*60*24);
+
+      if (diff < 0) tr.className = "expired";
+      else if (diff <= 30) tr.className = "soon";
+
+      tr.innerHTML = `
+        <td>${p.sku}</td>
+        <td>${p.produit}</td>
+        <td>${p.marque}</td>
+        <td>${p.date}</td>
+        <td>${p.quantite}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  function ajouter() {
+    const sku = document.getElementById("sku").value.padStart(14,"0");
+    const produit = document.getElementById("produit").value;
+    const marque = document.getElementById("marque").value;
+    const date = document.getElementById("date").value;
+    const quantite = document.getElementById("quantite").value;
+
+    if (!sku || !produit) return alert("Champs manquants");
+
+    const data = JSON.parse(localStorage.getItem(KEY) || "[]");
+    data.push({ sku, produit, marque, date, quantite });
+    localStorage.setItem(KEY, JSON.stringify(data));
+
+    document.getElementById("sku").value = "";
+    document.getElementById("produit").value = "";
+    document.getElementById("marque").value = "";
+    document.getElementById("date").value = "";
+    document.getElementById("quantite").value = 1;
+
+    charger();
+  }
+
+  // PWA
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("sw.js");
+  }
+
+  charger();
+</script>
+
+</body>
+</html>
